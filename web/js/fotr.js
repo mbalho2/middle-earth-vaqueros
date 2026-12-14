@@ -68,8 +68,8 @@ function boot(){
     feed.innerHTML=seen.slice(0,5).map(e=>'<div style="color:'+e.col+'">Day '+(e.d+1)+': '+e.txt+'</div>').join('');
   }
   let x=0,playing=false,last=0;
-  function tick(ts){ if(!playing)return; const dt=(ts-last)/1000; last=ts; x=Math.min(N,x+dt/parseFloat(document.getElementById('fotr-sp').value)); sl.value=x; render(x); if(x>=N){playing=false;document.getElementById('fotr-play').innerHTML='&#9654; Play';return;} requestAnimationFrame(tick); }
-  document.getElementById('fotr-play').onclick=function(){ if(playing){playing=false;this.innerHTML='&#9654; Play';return;} if(x>=N)x=0; playing=true;this.innerHTML='&#10073;&#10073; Pause'; last=performance.now(); requestAnimationFrame(tick); };
+  function tick(ts){ if(!playing)return; if(!last){last=ts;} const dt=Math.max(0,(ts-last)/1000); last=ts; x=Math.max(0,Math.min(N,x+dt/parseFloat(document.getElementById('fotr-sp').value))); sl.value=x; render(x); if(x>=N){playing=false;document.getElementById('fotr-play').innerHTML='&#9654; Play';return;} requestAnimationFrame(tick); }
+  document.getElementById('fotr-play').onclick=function(){ if(playing){playing=false;this.innerHTML='&#9654; Play';return;} if(x>=N)x=0; playing=true;this.innerHTML='&#10073;&#10073; Pause'; last=0; requestAnimationFrame(tick); };
   document.getElementById('fotr-rs').onclick=()=>{x=0;sl.value=0;render(0);};
   sl.oninput=()=>{x=parseFloat(sl.value);render(x);};
   const b=L.latLngBounds(out.pts.concat(ret.pts,ext.pts).map(ll)); map.fitBounds(b.pad(0.1),{animate:false});
