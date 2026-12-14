@@ -34,10 +34,17 @@ function boot(){
     const trail=L.polyline([],{color:col,weight:3,opacity:.7,interactive:false}).addTo(map);
     const dx=((i%3)-1)*7, dy=(Math.floor(i/3)-1)*7;
     const mk=L.marker(ll(posAt(0)),{zIndexOffset:1000,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="fotr-dot" style="background:'+col+';transform:translate('+(dx-14)+'px,'+(dy-14)+'px)">'+(ABBR[t.name]||'?')+'</div>'})}).bindTooltip(t.name,{direction:'top'}).addTo(map);
-    return {t,cum,col,ev,trail,mk};});
+    let xr=Infinity; const ri=cum.findIndex(c=>c>=LEG); if(ri>0)xr=(ri-1)+(LEG-cum[ri-1])/(t.daily[ri-1]||1);
+    const rdx=dx+12, rdy=dy-12;
+    const ring=L.marker(ll(posAt(0)),{zIndexOffset:1100,interactive:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="fotr-ring" style="margin:-5px 0 0 -5px"></div>'})}).addTo(map);
+    return {t,cum,col,ev,trail,mk,ring,xr,rdx,rdy};});
+  const DOOM=ROUTE.out[ROUTE.out.length-1].p, TOSS=0.8, FLASH=0.6;
+  const flash=L.marker(ll(DOOM),{zIndexOffset:900,interactive:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="fotr-flash"></div>'})}).addTo(map);
   const milesAt=(tm,x)=>{const i=Math.floor(x); if(i>=N)return tm.cum[N]; return tm.cum[i]+(x-i)*(tm.t.daily[i]||0);};
   const css=document.createElement('style'); css.textContent=`
   .fotr-dot{width:28px;height:28px;border-radius:50%;border:2px solid #fff;color:#111;font:700 10px/24px system-ui,sans-serif;text-align:center;box-shadow:0 0 6px #000}
+  .fotr-ring{width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:2px solid #7a5a00;background:radial-gradient(circle at 35% 30%,#fff3b0,#f2c200 55%,#b88700);box-shadow:0 0 5px 1px rgba(255,200,0,.8);will-change:transform}
+  .fotr-flash{width:90px;height:90px;margin:-45px 0 0 -45px;border-radius:50%;background:radial-gradient(circle,rgba(255,240,160,.95),rgba(255,120,0,.7) 35%,rgba(255,60,0,0) 70%);pointer-events:none;opacity:0}
   .fotr-pin{background:rgba(0,0,0,.75);color:#fff;border:1px solid #888;font:600 11px system-ui}
   #fotr-panel{position:absolute;top:12px;right:12px;z-index:1100;width:300px;max-height:calc(100% - 24px);overflow:auto;background:rgba(18,18,22,.92);color:#eee;font:13px system-ui,sans-serif;border:1px solid #444;border-radius:10px;padding:12px}
   #fotr-panel h2{margin:0 0 2px;font-size:15px} #fotr-panel .sub{color:#aaa;font-size:11px;margin-bottom:8px}
@@ -64,6 +71,12 @@ function boot(){
     rowsEl.innerHTML=rows.map(r=>'<div class="fotr-row"><span class="fotr-sw" style="background:'+r.tm.col+'"></span><span>'+r.tm.t.name+'<span class="fotr-ph">'+phase(r.m)+'</span></span><b>'+fmt(r.m)+'</b></div>').join('');
     teams.forEach(tm=>{const m=milesAt(tm,x); tm.mk.setLatLng(ll(posAt(m)));
       const pts=[]; const lim=Math.min(m,MAXD); for(let d=0;d<lim;d+=4)pts.push(ll(posAt(d))); pts.push(ll(posAt(m))); tm.trail.setLatLngs(pts);});
+    let fl=0;
+    teams.forEach(tm=>{const el=tm.ring.getElement(); if(!el)return; const r=el.firstChild; const u=(x-tm.xr)/TOSS;
+      if(u<0){tm.ring.setLatLng(tm.mk.getLatLng()); r.style.opacity=1; r.style.transform='translate('+tm.rdx+'px,'+tm.rdy+'px)';}
+      else if(u<1){tm.ring.setLatLng(ll(DOOM)); const e=u*u*(3-2*u); const px=tm.rdx*(1-u), py=tm.rdy*(1-u)-46*Math.sin(Math.PI*u); r.style.opacity=1; r.style.transform='translate('+px+'px,'+py+'px) scale('+(1-0.6*e)+')';}
+      else {r.style.opacity=0; const f=1-(u-1)*TOSS/FLASH; if(f>fl&&f<=1)fl=f;}});
+    const fe=flash.getElement(); if(fe){const q=fe.firstChild; q.style.opacity=Math.max(0,fl); q.style.transform='scale('+(0.6+0.8*(1-Math.max(0,fl)))+')';}
     const seen=[]; teams.forEach(tm=>tm.ev.forEach(e=>{if(e.d<=x)seen.push(e);})); seen.sort((a,b)=>b.d-a.d);
     feed.innerHTML=seen.slice(0,5).map(e=>'<div style="color:'+e.col+'">Day '+(e.d+1)+': '+e.txt+'</div>').join('');
   }
