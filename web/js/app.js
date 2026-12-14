@@ -186,6 +186,7 @@
     maxBounds: L.latLngBounds(ll(-W * 0.65, -W * 0.15), ll(W * 1.15, W * 1.15)), maxBoundsViscosity: 0.8, worldCopyJump: false,
     zoomAnimationThreshold: 6, wheelPxPerZoomLevel: 90,
   });
+  window.ME_MAP = map; // FotR overlay hook
   map.attributionControl.setPrefix(false);
   map.attributionControl.addAttribution('<a href="https://github.com/peymvn/middle-earth-interactive-map#readme" target="_blank">About</a> · Terrain: Arda/ME-DEM (CC BY 4.0) · Vectors: ME-GIS · Rendered procedurally');
   L.control.zoom({ position: 'bottomright' }).addTo(map);
